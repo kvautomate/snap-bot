@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNAP widget test page</title>
+<style>
+  body { font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; max-width:720px; margin:0 auto; padding:40px 20px; color:#111827; line-height:1.6; }
+  code { background:#f3f4f6; padding:2px 6px; border-radius:6px; }
+  input { padding:10px 12px; font-size:15px; border:1px solid #d1d5db; border-radius:8px; width:280px; }
+  button { padding:10px 16px; font-size:15px; background:#4f46e5; color:#fff; border:none; border-radius:8px; cursor:pointer; }
+</style>
+</head>
+<body>
+  <h1>SNAP widget test page</h1>
+  <p>This page mimics any client website. Enter a bot ID from your dashboard and load the
+     chat widget exactly the way a client would embed it.</p>
+  <p>
+    <input id="botId" placeholder="Bot ID">
+    <button id="load">Load widget</button>
+  </p>
+  <p>Embed code for real websites:</p>
+  <p><code id="snippet">&lt;script src="https://YOUR-WORKER.workers.dev/widget.js" data-bot="BOT-ID" defer&gt;&lt;/script&gt;</code></p>
+  <script>
+    document.getElementById('load').onclick = function () {
+      var id = document.getElementById('botId').value.trim();
+      if (!id) { alert('Enter a bot ID (from Dashboard → Deploy).'); return; }
+      var s = document.createElement('script');
+      s.src = '/widget.js';
+      s.setAttribute('data-bot', id);
+      s.defer = true;
+      document.body.appendChild(s);
+      document.getElementById('snippet').textContent =
+        '<script src="' + location.origin + '/widget.js" data-bot="' + id + '" defer><\/script>';
+    };
+  </script>
+</body>
+</html>

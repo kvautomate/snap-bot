@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat — SNAP</title>
+<style>
+  :root { --brand:#4f46e5; --line:#e5e7eb; --muted:#6b7280; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:#f9fafb; height:100dvh; display:flex; flex-direction:column; }
+  .head { background:var(--brand); color:#fff; padding:14px 18px; display:flex; align-items:center; gap:12px; }
+  .head .avatar { width:34px; height:34px; border-radius:50%; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center; font-size:18px; }
+  .head .title { font-weight:700; font-size:16px; }
+  .head .sub { font-size:12px; opacity:.85; }
+  #log { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:82%; padding:10px 14px; border-radius:14px; font-size:14.5px; white-space:pre-wrap; word-wrap:break-word; }
+  .msg.user { align-self:flex-end; background:var(--brand); color:#fff; border-bottom-right-radius:4px; }
+  .msg.bot { align-self:flex-start; background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .sources { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .src { font-size:11.5px; color:var(--brand); background:#eef2ff; padding:2px 8px; border-radius:999px; text-decoration:none; }
+  .notice { align-self:center; font-size:12px; color:var(--muted); background:#f3f4f6; border-radius:999px; padding:4px 12px; }
+  .lead { align-self:stretch; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; font-size:13.5px; }
+  .lead input { width:100%; padding:8px 10px; margin-top:6px; border:1px solid var(--line); border-radius:8px; font-size:13.5px; }
+  .lead button { margin-top:8px; background:var(--brand); color:#fff; border:none; padding:8px 14px; border-radius:8px; cursor:pointer; width:100%; }
+  .foot { padding:12px; background:#fff; border-top:1px solid var(--line); display:flex; gap:8px; }
+  #inp { flex:1; padding:12px 14px; border:1px solid var(--line); border-radius:10px; font-size:15px; outline:none; }
+  #send { background:var(--brand); color:#fff; border:none; border-radius:10px; padding:0 18px; font-size:15px; cursor:pointer; }
+  #send:disabled { opacity:.5; cursor:default; }
+</style>
+</head>
+<body>
+<div class="head">
+  <div class="avatar">💬</div>
+  <div><div class="title" id="t-title">Assistant</div><div class="sub" id="t-sub">Powered by SNAP</div></div>
+</div>
+<div id="log"></div>
+<div class="foot">
+  <input id="inp" placeholder="Type your question…" autocomplete="off">
+  <button id="send">Send</button>
+</div>
+<script type="module">
+const log = document.getElementById('log');
+const inp = document.getElementById('inp');
+const sendBtn = document.getElementById('send');
+const botId = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+const sessionId = (() => {
+  let v = localStorage.getItem('snap_session_' + botId);
+  if (!v) { v = crypto.randomUUID(); localStorage.setItem('snap_session_' + botId, v); }
+  return v;
+})();
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function mdLite(s) {
+  return esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(https?:\/\/[^\s<]+)/g, (m) => '<a href="' + m + '" target="_blank" rel="noopener noreferrer" style="color:var(--brand)">' + m + '</a>')
+    .replace(/\n/g, '<br>');
+}
+function addMsg(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.innerHTML = html;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+if (!botId) {
+  addMsg('bot', 'Missing bot id in the URL. Use the link in the format <b>/chat/BOT-ID</b>.');
+  inp.disabled = sendBtn.disabled = true;
+} else {
+  fetch('/api/public/bots/' + encodeURIComponent(botId)).then(r => r.json()).then((j) => {
+    if (j.ok) {
+      document.getElementById('t-title').textContent = j.bot.brand.title || j.bot.name;
+      if (j.bot.greeting) addMsg('bot', esc(j.bot.greeting));
+    } else {
+      addMsg('bot', 'This bot is not available.');
+      inp.disabled = sendBtn.disabled = true;
+    }
+  }).catch(() => {
+    addMsg('bot', 'Could not reach the server. Check your connection and reload.');
+  });
+}
+
+// Only http(s) links are allowed in source chips — mirrors widget.js safeUrl (F-09).
+function safeUrl(u) {
+  return /^https?:\/\//i.test(String(u || '')) ? String(u) : null;
+}
+
+function renderSources(el, sources) {
+  if (!sources || !sources.length) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'sources';
+  for (const s of sources) {
+    if (!s || !s.title) continue;
+    const a = document.createElement('a');
+    a.className = 'src';
+    a.textContent = s.title + (s.score != null ? ' · ' + s.score : '');
+    const href = safeUrl(s.url);
+    if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    else { a.href = 'javascript:void(0)'; a.style.cursor = 'default'; }
+    wrap.appendChild(a);
+  }
+  if (wrap.children.length) el.appendChild(wrap);
+}
+
+function renderLead(botId, question) {
+  const d = document.createElement('div');
+  d.className = 'lead';
+  d.innerHTML = '<b>Leave your contact details</b> and the team will get back to you.' +
+    '<input placeholder="Name" id="ld-name" aria-label="Your name"><input placeholder="Email" id="ld-email" aria-label="Your email"><input placeholder="Phone" id="ld-phone" aria-label="Your phone number">' +
+    '<button>Send</button>';
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  d.querySelector('button').onclick = async () => {
+    const payload = {
+      botId, sessionId,
+      name: d.querySelector('#ld-name').value.trim(),
+      email: d.querySelector('#ld-email').value.trim(),
+      phone: d.querySelector('#ld-phone').value.trim(),
+      question: question || '', // F11: the question that triggered the handoff
+    };
+    if (!payload.name && !payload.email && !payload.phone) { d.querySelector('button').textContent = 'Add at least one field'; return; }
+    const r = await fetch('/api/public/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const j = await r.json();
+    d.innerHTML = j.ok ? '<b>Thank you!</b> The team will reach out soon.' : '<b>' + esc(j.error || 'Could not send.') + '</b>';
+  };
+}
+
+let busy = false;
+async function ask() {
+  const text = inp.value.trim();
+  if (!text || busy) return;
+  busy = true; sendBtn.disabled = true; inp.value = '';
+  addMsg('user', esc(text));
+  const bot = addMsg('bot', '');
+  let acc = '';
+  try {
+    const r = await fetch('/api/public/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ botId, sessionId, message: text }),
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      bot.textContent = j.error || 'Connection problem. Please try again.';
+    } else {
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '', offered = false, sources = null;
+      while (true) {
+        const res = await reader.read();
+        if (res.done) break;
+        buf += dec.decode(res.value, { stream: true });
+        let i;
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const frame = buf.slice(0, i); buf = buf.slice(i + 2);
+          const line = frame.split('\n').find((l) => l.startsWith('data:'));
+          if (!line) continue;
+          let evt; try { evt = JSON.parse(line.slice(5).trim()); } catch { continue; }
+          if (evt.type === 'meta') sources = evt.sources;
+          if (evt.type === 'token' && evt.t) { acc += evt.t; bot.innerHTML = mdLite(acc); log.scrollTop = log.scrollHeight; }
+          if (evt.type === 'notice') addMsg('notice', esc(evt.message));
+          if (evt.type === 'done' && evt.leadOffer && !offered) { offered = true; renderLead(botId, text); }
+          if (evt.type === 'error') bot.textContent = evt.message;
+        }
+      }
+      if (acc) renderSources(bot, sources);
+    }
+  } catch {
+    bot.textContent = 'Connection problem. Please try again.';
+  }
+  busy = false; sendBtn.disabled = false; inp.focus();
+}
+sendBtn.onclick = ask;
+inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "snap-chatbot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SNAP — zero-monthly-fee, document-trained AI chatbot platform for Cloudflare Workers (free tier).",
+  "scripts": {
+    "schema:local": "wrangler d1 execute snap-db --local --file=schema.sql",
+    "dev": "npm run schema:local && wrangler dev",
+    "setup": "node scripts/setup.mjs",
+    "deploy": "node scripts/setup.mjs && wrangler deploy --env production",
+    "test:unit": "node test/unit.mjs",
+    "test:e2e": "bash test/e2e.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261203.1": true
+  }
+}
