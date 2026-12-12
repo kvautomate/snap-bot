@@ -24,7 +24,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "snap-db"
-database_id = "SETUP_FILLS_THIS_AUTOMATICALLY"
+database_id = "5d3b4084-7d8c-424f-a85f-c1e34f4205fd"
 
 # Allows importing schema.sql as a string at runtime (auto-migration).
 [[rules]]
@@ -44,7 +44,7 @@ name = "snap-chatbot"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "snap-db"
-database_id = "SETUP_FILLS_THIS_AUTOMATICALLY"
+database_id = "5d3b4084-7d8c-424f-a85f-c1e34f4205fd"
 
 [env.production.ai]
 binding = "AI"
