@@ -13,6 +13,7 @@ account_id = "9e994814d4488f73b21275e507a30cbe"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+run_worker_first = ["/", "/chat"]
 
 # D1 — the tenant knowledge/message database (provisioned by scripts/provision.mjs
 # or by the control-plane deploy service; setup fills the id automatically).

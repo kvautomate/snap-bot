@@ -16,16 +16,24 @@ function route(method, pattern, handler, opts = {}) {
 }
 
 function matchPath(patternParts, segs) {
-  if (patternParts.length !== segs.length) return null;
   const params = {};
   for (let i = 0; i < patternParts.length; i++) {
-    if (patternParts[i].startsWith(':')) {
-      try { params[patternParts[i].slice(1)] = decodeURIComponent(segs[i]); }
-      catch { params[patternParts[i].slice(1)] = segs[i]; }
-    } else if (patternParts[i] !== segs[i]) {
+    const p = patternParts[i];
+    if (p.startsWith('*')) {
+      // wildcard tail: capture the remaining segments joined by '/'
+      try { params[p.slice(1)] = segs.slice(i).map((s) => decodeURIComponent(s)).join('/'); }
+      catch { params[p.slice(1)] = segs.slice(i).join('/'); }
+      return params;
+    }
+    if (i >= segs.length) return null;
+    if (p.startsWith(':')) {
+      try { params[p.slice(1)] = decodeURIComponent(segs[i]); }
+      catch { params[p.slice(1)] = segs[i]; }
+    } else if (p !== segs[i]) {
       return null;
     }
   }
+  if (patternParts.length !== segs.length) return null;
   return params;
 }
 
@@ -50,11 +58,11 @@ route('POST', 'api/workspaces/:workspaceId/deployments/:deploymentId/redeploy', 
 route('POST', 'api/workspaces/:workspaceId/deployments/:deploymentId/health', dep.healthCheck);
 
 // runtime proxy: everything under /runtime/... goes to the tenant runtime
-route('GET', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/:path', px.runtimeProxy);
-route('PUT', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/:path', px.runtimeProxy);
-route('POST', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/:path', px.runtimeProxy);
-route('PATCH', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/:path', px.runtimeProxy);
-route('DELETE', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/:path', px.runtimeProxy);
+route('GET', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/*path', px.runtimeProxy);
+route('PUT', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/*path', px.runtimeProxy);
+route('POST', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/*path', px.runtimeProxy);
+route('PATCH', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/*path', px.runtimeProxy);
+route('DELETE', 'api/workspaces/:workspaceId/deployments/:deploymentId/runtime/*path', px.runtimeProxy);
 
 // usage
 route('GET', 'api/workspaces/:workspaceId/usage', px.usageGet);

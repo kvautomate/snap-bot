@@ -102,6 +102,13 @@ route('GET', 'chat/:id', async (request, env) => {
   return env.ASSETS.fetch(new URL('/chat.html', request.url));
 }, { public: true });
 
+// /chat (no id) — jump straight into the first active bot, like v1.
+route('GET', 'chat', async (request, env) => {
+  const row = await env.DB.prepare('SELECT id FROM bots WHERE COALESCE(active, 1) = 1 ORDER BY rowid LIMIT 1').first();
+  if (!row) return json({ ok: false, error: 'No active bot yet — create one in the dashboard.' }, { status: 404 });
+  return Response.redirect(new URL('/chat/' + row.id, request.url).toString(), 302);
+}, { public: true });
+
 export default {
   async fetch(request, env, ctx) {
     try {
@@ -109,17 +116,19 @@ export default {
       const url = new URL(request.url);
       const path = url.pathname.replace(/^\/+|\/+$/g, '');
 
-      // Dashboard proxy: the control-plane SPA stays reachable on THIS
-      // worker's URL under /dashboard/ (service binding), so the original
-      // link keeps serving everything — bot, widget, chat and dashboard.
-      if (path === 'dashboard' || path.startsWith('dashboard/')) {
-        if (env.DASHBOARD) {
-          const dashUrl = new URL(request.url);
-          const sub = path === 'dashboard' ? '/' : url.pathname.slice('/dashboard'.length) || '/';
-          dashUrl.pathname = sub;
-          return env.DASHBOARD.fetch(new Request(dashUrl, request));
-        }
-        return json({ ok: false, error: 'Dashboard worker is not bound on this deployment.' }, { status: 404 });
+      // The bot builder IS the app (n8n-style): the root URL, /dashboard/* and
+      // all control-plane API namespaces (auth/workspaces/runtime/deploy) are
+      // proxied to the dashboard worker via the service binding, so EVERYTHING
+      // keeps living on this one link. Runtime-owned namespaces (api/public,
+      // api/admin, api/health) stay local.
+      const controlApi = ['api/auth', 'api/workspaces', 'api/runtime', 'api/deploy', 'api/billing']
+        .some((ns) => path === ns || path.startsWith(ns + '/'));
+      if (env.DASHBOARD && (path === '' || controlApi || path === 'dashboard' || path.startsWith('dashboard/') || path.startsWith('assets/'))) {
+        const dashUrl = new URL(request.url);
+        if (path === 'dashboard') dashUrl.pathname = '/';
+        else if (path.startsWith('dashboard/')) dashUrl.pathname = url.pathname.slice('/dashboard'.length) || '/';
+        else if (path === '' || path.startsWith('assets/')) dashUrl.pathname = url.pathname;
+        return env.DASHBOARD.fetch(new Request(dashUrl, request));
       }
 
       if (request.method === 'OPTIONS' && path.startsWith('api/')) return corsOptions();
@@ -137,7 +146,8 @@ export default {
         return await r.handler(request, env, ctx, params, url);
       }
 
-      return json({ ok: false, error: 'Not found.' }, { status: 404 });
+      if (path.startsWith('api/')) return json({ ok: false, error: 'Not found.' }, { status: 404 });
+      return Response.redirect(new URL('/', request.url).toString(), 302);
     } catch (e) {
       if (e instanceof HttpError) {
         return json({ ok: false, error: e.message, ...e.extra }, { status: e.status });
