@@ -1,9 +1,0 @@
-{
-  "name": "SNAP chatbot",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:20",
-  "postCreateCommand": "npm install && npm run schema:local",
-  "forwardPorts": [8787],
-  "portsAttributes": {
-    "8787": { "label": "SNAP dev server", "onAutoForward": "openPreview" }
-  }
-}

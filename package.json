@@ -1,25 +1,39 @@
 {
-  "name": "snap-chatbot",
-  "version": "1.0.0",
+  "name": "snap-chatbot-v2",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "SNAP — zero-monthly-fee, document-trained AI chatbot platform for Cloudflare Workers (free tier).",
+  "description": "SNAP v2 \u2014 multi-channel, deploy-anywhere chatbot platform for Cloudflare Workers.",
   "scripts": {
-    "schema:local": "wrangler d1 execute snap-db --local --file=schema.sql",
-    "dev": "npm run schema:local && wrangler dev",
-    "setup": "node scripts/setup.mjs",
-    "deploy": "node scripts/setup.mjs && wrangler deploy --env production",
-    "test:unit": "node test/unit.mjs",
-    "test:e2e": "bash test/e2e.sh"
+    "test": "vitest run",
+    "build:runtime": "node scripts/build-runtime-bundle.mjs",
+    "build:dashboard": "vite build packages/dashboard --config packages/dashboard/vite.config.js",
+    "build": "npm run build:dashboard && npm run build:runtime && node scripts/check-syntax.mjs",
+    "dev:dashboard": "vite dashboard --config dashboard/vite.config.js",
+    "dev:runtime": "wrangler dev --config packages/runtime/wrangler.toml",
+    "zip": "node scripts/make-zip.mjs",
+    "dev:control": "wrangler dev --config packages/control/wrangler.toml",
+    "dev": "npm run dev:runtime",
+    "provision": "node scripts/provision.mjs",
+    "check": "node scripts/check-syntax.mjs",
+    "deploy": "node scripts/ci-deploy.mjs",
+    "deploy:control": "wrangler deploy --config packages/control/wrangler.toml"
   },
-  "engines": {
-    "node": ">=18"
+  "dependencies": {
+    "postgres": "^3.4.5",
+    "mysql2": "^3.11.0",
+    "fflate": "^0.8.2",
+    "@noble/ed25519": "^2.1.0",
+    "@noble/hashes": "^1.5.0"
   },
   "devDependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "@xyflow/react": "^12.3.5",
+    "esbuild": "^0.24.0",
+    "vite": "^5.4.10",
+    "@vitejs/plugin-react": "^4.3.3",
+    "vitest": "^2.1.5",
     "wrangler": "^4.0.0"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true,
-    "workerd@1.20261203.1": true
   }
 }

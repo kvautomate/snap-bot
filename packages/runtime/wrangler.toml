@@ -1,0 +1,84 @@
+# SNAP v2 runtime — the tenant chatbot Worker. Deployed either by
+# `npm run deploy` (self-hosted) or automatically into a client's account by
+# the control plane deploy service. Local dev works with zero credentials:
+# bindings degrade gracefully (no AI → hashing embedder, no Workflows → sync
+# ingest, no R2 → file uploads disabled).
+
+name = "snap-chatbot"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+account_id = "9e994814d4488f73b21275e507a30cbe"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# D1 — the tenant knowledge/message database (provisioned by scripts/provision.mjs
+# or by the control-plane deploy service; setup fills the id automatically).
+[[d1_databases]]
+binding = "DB"
+database_name = "snap-db"
+database_id = "5d3b4084-7d8c-424f-a85f-c1e34f4205fd"
+
+# R2 — file uploads (PDFs, DOCX, XLSX …), extracted in the background.
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "snap-docs"
+
+# Cloudflare Workflows — background ingestion + crawling (free-plan included).
+[[workflows]]
+name = "ingest"
+binding = "INGEST_WORKFLOW"
+class_name = "IngestWorkflow"
+
+[[workflows]]
+name = "crawl"
+binding = "CRAWL_WORKFLOW"
+class_name = "CrawlWorkflow"
+
+# Schema.sql importable as text for the auto-migration.
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true
+
+# Hourly cron: scheduled re-crawls + usage reporting.
+[triggers]
+crons = ["0 * * * *"]
+
+# Production adds the free Workers AI binding. Vectorize is optional:
+# uncomment [[env.production.vectorize]] after creating the index (the control
+# plane deploy service creates it automatically on paid accounts).
+[env.production]
+name = "snap-chatbot"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "snap-db"
+database_id = "5d3b4084-7d8c-424f-a85f-c1e34f4205fd"
+
+[[env.production.r2_buckets]]
+binding = "FILES"
+bucket_name = "snap-docs"
+
+[[env.production.workflows]]
+name = "ingest"
+binding = "INGEST_WORKFLOW"
+class_name = "IngestWorkflow"
+
+[[env.production.workflows]]
+name = "crawl"
+binding = "CRAWL_WORKFLOW"
+class_name = "CrawlWorkflow"
+
+[[env.production.services]]
+binding = "DASHBOARD"
+service = "snap-control"
+
+[env.production.ai]
+binding = "AI"
+
+# [[env.production.vectorize]]
+# binding = "VECTORIZE_INDEX"
+# index_name = "snap-index"

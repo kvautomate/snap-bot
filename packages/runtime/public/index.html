@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SNAP — chatbot platform</title>
+<style>
+  :root { --ink:#1a2330; --accent:#d4875a; --bg:#f7f6f3; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:10px; }
+  header b { letter-spacing:.5px; }
+  header span { opacity:.75; font-size:13px; }
+  main { max-width: 860px; margin: 0 auto; padding: clamp(24px, 6vw, 64px) 20px; }
+  h1 { font-size: clamp(1.8rem, 6vw, 3rem); line-height:1.15; margin:0 0 12px; }
+  .accent { color: var(--accent); }
+  p.lead { font-size: clamp(1rem, 2.5vw, 1.2rem); line-height:1.6; color:#3a4354; max-width: 640px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-top:28px; }
+  .card { background:#fff; border:1px solid #e6e3dd; border-radius:12px; padding:18px; }
+  .card h3 { margin:0 0 6px; font-size:1rem; }
+  .card p { margin:0; font-size:.9rem; color:#5a6272; line-height:1.5; }
+  .cta { display:inline-block; margin-top:24px; background:var(--ink); color:#fff; padding:12px 22px; border-radius:10px; text-decoration:none; font-weight:600; }
+  .cta:hover { background:#2a3550; }
+  footer { padding: 24px; text-align:center; color:#8a92a2; font-size:.85rem; }
+</style>
+</head>
+<body>
+<header><b>SNAP</b><span>v2 — chatbot platform runtime</span></header>
+<main>
+  <h1>Answers grounded in <span class="accent">your</span> knowledge.<br>Deployed in one click.</h1>
+  <p class="lead">This Worker is a SNAP runtime: it ingests your documents and websites, indexes them with
+  hybrid retrieval, and answers visitors on your website, WhatsApp, Telegram, Slack and Discord — refusing
+  to invent anything it was not told.</p>
+  <div class="grid">
+    <div class="card"><h3>Unlimited ingestion</h3><p>PDF, DOCX, XLSX, CSV, HTML, Markdown and full-site crawls, processed in the background.</p></div>
+    <div class="card"><h3>Flow engine</h3><p>Visual, editable workflows with refusal checks, FAQ matches, live data and AI synthesis.</p></div>
+    <div class="card"><h3>Real channels</h3><p>One bot, every network — signature-verified webhooks for WhatsApp, Telegram, Slack, Discord and Messenger.</p></div>
+    <div class="card"><h3>Honest AI</h3><p>Answers only from retrieved context, cites sources, hands off to a human when unsure.</p></div>
+  </div>
+  <a class="cta" href="/chat">Open the chat page</a>
+  <a class="cta" style="margin-left:10px;background:#d4875a" href="/dashboard/">Open the dashboard</a>
+</main>
+<footer>SNAP v2 runtime · deployed on Cloudflare Workers</footer>
+</body>
+</html>

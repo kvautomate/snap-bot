@@ -1,0 +1,28 @@
+# SNAP v2 control plane — the platform owner's Worker (dashboard + deploy
+# service + usage rollups). Deploy with: npm run deploy:control
+
+name = "snap-control"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["global_fetch_strictly_public"]
+account_id = "9e994814d4488f73b21275e507a30cbe"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "snap-control"
+database_id = "f59f5b56-bca5-42a8-aa2e-5480f163128b"
+
+# Daily cron: pull usage from every deployed runtime (fallback for runtimes
+# that cannot push reports).
+[triggers]
+crons = ["0 3 * * *"]
+
+#CONTROL_SECRET is a wrangler secret (AES key for client tokens):
+#  npx wrangler secret put CONTROL_SECRET
+#CONTROL_PUBLIC_URL is the dashboard origin (used inside deployed runtimes for
+# usage reports):
+#  npx wrangler secret put CONTROL_PUBLIC_URL   (e.g. https://dash.example.com)
