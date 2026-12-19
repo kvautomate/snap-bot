@@ -105,7 +105,9 @@ route('GET', 'chat/:id', async (request, env) => {
 // /chat (no id) — jump straight into the first active bot, like v1.
 route('GET', 'chat', async (request, env) => {
   const row = await env.DB.prepare('SELECT id FROM bots WHERE COALESCE(active, 1) = 1 ORDER BY rowid LIMIT 1').first();
-  if (!row) return json({ ok: false, error: 'No active bot yet — create one in the dashboard.' }, { status: 404 });
+  if (!row) {
+    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;display:grid;place-items:center;min-height:80vh;text-align:center;color:#334"><div><h2 style="margin:0 0 8px">No bot is live yet</h2><p style="margin:0;color:#667">Open the dashboard, create a bot and add knowledge — then this page becomes its chat.</p><p style="margin-top:18px"><a href="/" style="color:#2563eb">Open the dashboard →</a></p></div>', { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 404 });
+  }
   return Response.redirect(new URL('/chat/' + row.id, request.url).toString(), 302);
 }, { public: true });
 

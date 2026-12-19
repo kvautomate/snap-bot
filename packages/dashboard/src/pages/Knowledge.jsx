@@ -5,7 +5,7 @@ import { useToastPush } from '../hooks.jsx';
 // Knowledge tab: files (upload → background extraction), pasted text, URL/sitemap
 // crawls, document list with statuses, delete, reindex, FAQ storm management.
 export default function Knowledge({ wsId, deploymentId, dep, bot }) {
-  const botId = dep.deployment.resources.botId;
+  const botId = bot.id;
   const [data, setData] = useState(null);
   const [text, setText] = useState('');
   const [textName, setTextName] = useState('');

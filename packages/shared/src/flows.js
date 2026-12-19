@@ -42,7 +42,7 @@ export const NODE_TYPES = {
     outputs: [''],
     config: [
       ['topK', 'Number of chunks to retrieve', 'number', false],
-      ['threshold', 'Confidence threshold 0-1 (default 0.75)', 'number', false],
+      ['threshold', 'Confidence threshold 0-1 (default 0.6)', 'number', false],
       ['help', 'Hybrid retrieval (vector + keyword) over the bot knowledge with citations. Sets hasContext / topScore / sources in state.', 'help'],
     ],
     help: 'Hybrid retrieval with citations.',
@@ -91,7 +91,7 @@ export const NODE_TYPES = {
     color: '#8b5cf6',
     outputs: ['true', 'false'],
     config: [
-      ['expr', 'Expression, e.g. refusal == true | topScore >= 0.75 | liveCount > 0', 'text', true],
+      ['expr', 'Expression, e.g. refusal == true | hasContext == true | liveCount > 0', 'text', true],
       ['help', 'Routes the flow. True and False ports connect to different paths.', 'help'],
     ],
     help: 'Branch on state (true/false outputs).',

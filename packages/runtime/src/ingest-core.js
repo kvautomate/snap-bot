@@ -31,7 +31,13 @@ export function parseBot(row) {
     live_intents: parseJson(row.live_intents, []),
     brand: parseJson(row.brand, {}),
     flow_json: parseJson(row.flow_json, null),
-    cascade: { stormThreshold: 0.88, retrievalThreshold: 0.75, llmEnabled: true, ...parseJson(row.cascade, {}) },
+    cascade: (() => {
+      // legacy default upgrade: bots stored with the old 0.75 retrieval
+      // threshold move to the calibrated 0.6 default unless set explicitly
+      const c = { stormThreshold: 0.88, retrievalThreshold: 0.6, llmEnabled: true, ...parseJson(row.cascade, {}) };
+      if (c.retrievalThreshold === 0.75) c.retrievalThreshold = 0.6;
+      return c;
+    })(),
   };
 }
 

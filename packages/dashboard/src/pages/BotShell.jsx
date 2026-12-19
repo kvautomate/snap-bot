@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { api, rapi } from '../api.js';
+import { api, rapi, navigate } from '../api.js';
 import { useToastPush } from '../hooks.jsx';
 import Knowledge from './Knowledge.jsx';
 import FlowBuilder from './FlowBuilder.jsx';
@@ -9,8 +9,10 @@ import Deploy from './Deploy.jsx';
 import Analytics from './Analytics.jsx';
 import BotSettings from './BotSettings.jsx';
 
-// Loads the deployment + runtime bot once, shares across tabs.
-export default function BotShell({ wsId, deploymentId, tab }) {
+// Loads the deployment + the selected runtime bot once, shares across tabs.
+// URL shapes: #/bot/:deploymentId/:botId/:tab — or #/bot/:deploymentId/:tab
+// (no bot id → the first bot in the runtime is picked and the URL is rewritten).
+export default function BotShell({ wsId, deploymentId, botId, tab }) {
   const [dep, setDep] = useState(null);
   const [bot, setBot] = useState(null);
   const [error, setError] = useState(null);
@@ -23,61 +25,58 @@ export default function BotShell({ wsId, deploymentId, tab }) {
         const j = await api(`/api/workspaces/${wsId}/deployments/${deploymentId}`);
         if (!live) return;
         setDep(j);
-        if (j.deployment.runtime_url) {
-          try {
-            const b = await rapi(wsId, deploymentId, 'bots/' + j.deployment.resources.botId);
-            if (live) setBot(b.bot);
-          } catch (e) {
-            if (live && e.status !== 409) toast('Runtime not reachable yet: ' + e.message, 'err');
-          }
+        if (!j.deployment.runtime_url) return;
+        let id = botId;
+        if (!id) {
+          const l = await rapi(wsId, deploymentId, 'bots');
+          if (!live) return;
+          id = (l.bots && l.bots[0] && l.bots[0].id) || null;
+          if (!id) { setError('No bots yet — go to My bots and create one.'); return; }
+          navigate('/bot/' + deploymentId + '/' + id + '/' + (tab || 'knowledge'));
+        }
+        try {
+          const b = await rapi(wsId, deploymentId, 'bots/' + id);
+          if (live) setBot(b.bot);
+        } catch (e) {
+          if (live && e.status !== 409) setError('Runtime not reachable: ' + e.message);
         }
       } catch (e) {
         if (live) setError(e.message);
       }
     })();
     return () => { live = false; };
-  }, [wsId, deploymentId]);
+  }, [wsId, deploymentId, botId]);
 
-  if (error) return <p className="sub">Error: {error}</p>;
+  if (error) return <p className="sub">{error}</p>;
   if (!dep) return <p className="sub">Loading bot…</p>;
+  if (!dep.deployment.runtime_url) return (
+    <p className="sub">This deployment has no runtime yet — use the <a href={`#/bot/${deploymentId}/deploy`}>Deploy</a> tab to provision one. Your main runtime is already live, so you normally never need this.</p>
+  );
+  if (!bot) return <p className="sub">Loading bot…</p>;
 
-  const deployed = !!dep.deployment.runtime_url;
   const common = { wsId, deploymentId, dep, bot, reloadBot: async () => {
     try {
-      const b = await rapi(wsId, deploymentId, 'bots/' + dep.deployment.resources.botId);
+      const b = await rapi(wsId, deploymentId, 'bots/' + bot.id);
       setBot(b.bot);
     } catch { /* keep old */ }
   } };
 
   return (
     <>
-      <h1>{dep.deployment.name}</h1>
+      <h1>{bot.name || dep.deployment.name}</h1>
       <p className="sub">
-        <span className={'pill ' + (dep.deployment.status === 'live' ? 'ok' : 'warn')}>{dep.deployment.status}</span>{' '}
-        {deployed
-          ? <>runtime: <span className="mono">{dep.deployment.runtime_url}</span></>
-          : <>not deployed yet — finish setup on the <a href={`#/bot/${deploymentId}/deploy`}>Deploy</a> tab</>}
+        <span className={'pill ' + (bot.active ? 'ok' : 'warn')}>{bot.active ? 'active' : 'paused'}</span>{' '}
+        runtime: <span className="mono">{dep.deployment.runtime_url}</span>
       </p>
-      {!deployed && tab !== 'deploy' && (
-        <div className="card" style={{ borderLeft: '4px solid var(--warn)' }}>
-          <b>Deploy first.</b> Knowledge, flows and channels are configured on the runtime, which exists after the first deployment.
-          <div style={{ marginTop: 10 }}>
-            <a className="btn accent" href={`#/bot/${deploymentId}/deploy`}>Go to Deploy</a>
-          </div>
-        </div>
-      )}
-      {deployed && (
-        <>
-          {tab === 'knowledge' && <Knowledge {...common} />}
-          {tab === 'flow' && <FlowBuilder {...common} />}
-          {tab === 'channels' && <Channels {...common} />}
-          {tab === 'data' && <DataTools {...common} />}
-          {tab === 'deploy' && <Deploy {...common} />}
-          {tab === 'analytics' && <Analytics {...common} />}
-          {tab === 'settings' && <BotSettings {...common} />}
-        </>
-      )}
-      {!deployed && tab === 'deploy' && <Deploy {...common} />}
+      <>
+        {tab === 'knowledge' && <Knowledge {...common} />}
+        {tab === 'flow' && <FlowBuilder {...common} />}
+        {tab === 'channels' && <Channels {...common} />}
+        {tab === 'data' && <DataTools {...common} />}
+        {tab === 'deploy' && <Deploy {...common} />}
+        {tab === 'analytics' && <Analytics {...common} />}
+        {tab === 'settings' && <BotSettings {...common} />}
+      </>
     </>
   );
 }

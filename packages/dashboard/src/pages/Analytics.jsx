@@ -5,7 +5,7 @@ import { useToastPush } from '../hooks.jsx';
 // Analytics: usage charts (control-plane rollups), conversations, unknown
 // questions (learning loop), leads and the benchmark runner.
 export default function Analytics({ wsId, deploymentId, dep, bot }) {
-  const botId = dep.deployment.resources.botId;
+  const botId = bot.id;
   const [usage, setUsage] = useState(null);
   const [convs, setConvs] = useState([]);
   const [msgs, setMsgs] = useState(null);

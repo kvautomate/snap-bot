@@ -58,7 +58,7 @@ export async function buildDeps(env, bot, { channel = 'web', sessionId = '', his
 
     async searchKnowledge(b, question, { topK = 5, threshold = null } = {}) {
       const cfg = b.cascade || {};
-      const th = threshold != null ? threshold : (cfg.retrievalThreshold ?? 0.75);
+      const th = threshold != null ? threshold : (cfg.retrievalThreshold ?? 0.6);
       const emb = await embedOne(env, b, question, providerRow);
       const vectorRows = await searchChunks(env, b.id, emb, { topK: topK * 2 });
       const ftsRows = await ftsChunks(env, b.id, question, { topK: topK * 2 });

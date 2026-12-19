@@ -6,7 +6,7 @@ import { useToastPush } from '../hooks.jsx';
 // REST, sheets, stores), connection tests, named queries with parameter tests,
 // and the NL→SQL schema allow-list per connection.
 export default function DataTools({ wsId, deploymentId, dep, bot }) {
-  const botId = dep.deployment.resources.botId;
+  const botId = bot.id;
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ type: 'postgres', label: '', config: {} });
   const [testOut, setTestOut] = useState(null);

@@ -70,7 +70,7 @@ function nodeDetail(n) {
 }
 
 export default function FlowBuilder({ wsId, deploymentId, dep, bot, reloadBot }) {
-  const botId = dep.deployment.resources.botId;
+  const botId = bot.id;
   const [flow, setFlow] = useState(null);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);

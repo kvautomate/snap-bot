@@ -39,16 +39,25 @@ export default function App() {
 
   const segs = route.split('/').filter(Boolean);
   let page = null;
-  // routes: /bots · /bot/:deploymentId/:tab
+  // routes: /bots · /bot/:deploymentId/:botId/:tab · /bot/:deploymentId/:tab (auto-first bot)
+  const TABS = ['knowledge', 'flow', 'channels', 'data', 'deploy', 'analytics', 'settings'];
+  let depId = null, botId = null, tab = 'knowledge';
+  if (segs[0] === 'bot' && segs[1]) {
+    depId = segs[1];
+    if (segs.length >= 4) { botId = segs[2]; tab = segs[3] || 'knowledge'; }
+    else if (segs[2] && TABS.includes(segs[2])) { tab = segs[2]; }
+    else if (segs[2]) { botId = segs[2]; tab = segs[3] || 'knowledge'; }
+  }
   if (segs[0] === 'bots' || segs.length === 0) {
     page = <Bots wsId={wsId} />;
-  } else if (segs[0] === 'bot' && segs[1]) {
-    page = <BotShell wsId={wsId} deploymentId={segs[1]} tab={segs[2] || 'knowledge'} />;
+  } else if (depId) {
+    page = <BotShell wsId={wsId} deploymentId={depId} botId={botId} tab={tab} />;
   } else {
     page = <Bots wsId={wsId} />;
   }
 
   const inBot = segs[0] === 'bot' && segs[1];
+  const tabBase = inBot ? (botId ? `#/bot/${depId}/${botId}` : `#/bot/${depId}`) : null;
   return (
     <ToastCtx.Provider value={toast}>
       <Topbar session={session} wsId={wsId} onWs={setWsId} />
@@ -58,8 +67,8 @@ export default function App() {
           {inBot && [
             ['knowledge', 'Knowledge'], ['flow', 'Flow builder'], ['channels', 'Channels'],
             ['data', 'Data tools'], ['deploy', 'Deploy'], ['analytics', 'Analytics'], ['settings', 'Settings'],
-          ].map(([tab, label]) => (
-            <a key={tab} href={`#/bot/${segs[1]}/${tab}`} className={(segs[2] || 'knowledge') === tab ? 'active' : ''}>{label}</a>
+          ].map(([t, label]) => (
+            <a key={t} href={`${tabBase}/${t}`} className={tab === t ? 'active' : ''}>{label}</a>
           ))}
         </nav>
         <main className="main">{page}</main>

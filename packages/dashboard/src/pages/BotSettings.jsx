@@ -6,7 +6,7 @@ import { useToastPush } from '../hooks.jsx';
 // keys (LLM + embeddings), refusal topics, live-data intents (legacy keyword
 // routing), FAQ storm management.
 export default function BotSettings({ wsId, deploymentId, dep, bot, reloadBot }) {
-  const botId = dep.deployment.resources.botId;
+  const botId = bot.id;
   const [form, setForm] = useState(null);
   const [providers, setProviders] = useState(null);
   const [newProv, setNewProv] = useState({ kind: 'openai', label: '', baseUrl: '', model: '', apiKey: '', embeddingModel: '', isDefault: false });
